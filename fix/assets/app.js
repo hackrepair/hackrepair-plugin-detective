@@ -913,7 +913,19 @@
 			return viewLogin();
 		}
 		if ( ! state.overview ) {
-			return para( S.working, 'hrpd-muted' );
+			if ( state.busy ) {
+				return para( S.working, 'hrpd-muted' );
+			}
+			return [
+				card( S.loadFailedTitle || S.appName, [
+					para( S.loadFailedText || S.errorGeneric ),
+					h( 'div', { class: 'hrpd-actions' }, [
+						button( S.tryAgain || S.reload, loadOverview, 'primary', { title: S.tipTryAgain || null } ),
+						h( 'a', { class: 'hrpd-btn hrpd-btn--secondary', href: boot.toolsUrl, title: S.tipBackToWp, text: S.backToWp } ),
+					] ),
+				] ),
+				helpCard(),
+			];
 		}
 		if ( state.finished ) {
 			return viewDone();
@@ -943,7 +955,8 @@
 
 		// Keep the screen (site preview, typed input) in place while only the busy flag or messages change.
 		const c = state.overview && state.overview.case;
-		const key = [ state.signedIn, !! state.overview, state.view, state.finished, state.challenge ? 1 : 0, c ? c.status + ':' + c.answers : '-', state.confirming, state.confirmDelete, state.overview ? state.overview.maintenance : '' ].join( '|' );
+		const overviewState = state.overview ? 'ready' : ( state.busy ? 'loading' : 'failed' );
+		const key = [ state.signedIn, overviewState, state.view, state.finished, state.challenge ? 1 : 0, c ? c.status + ':' + c.answers : '-', state.confirming, state.confirmDelete, state.overview ? state.overview.maintenance : '' ].join( '|' );
 
 		if ( key === lastKey ) {
 			root.querySelectorAll( 'button' ).forEach( function ( b ) {
