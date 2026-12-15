@@ -34,3 +34,9 @@ Other plugins' admin notices are no longer removed with `remove_all_actions()` o
 ## 3.5.2 release — November 3, 2026
 
 User approved a patch release. The View Details Other THRG Plugins tab now lists Bunker and Stickies and ends with a donation note. Version headers/constants, stable tag, README and release notes are aligned at 3.5.2. Publication results follow below.
+
+## 3.5.4 upgrade — December 15, 2026
+
+WordPress 7.2 rewrote `wp_sanitize_html_kses()` in `wp-includes/kses.php` on top of the HTML API (`WP_HTML_Tag_Processor`, `WP_HTML_Decoder`, `WP_HTML_Processor`, `WP_HTML_Span`) and `WP_Block_Processor`. In `SHORTINIT` mode, `fix/includes/bootstrap.php` loaded `kses.php` without those dependencies, so the Fix page crashed on `WP_Theme->get( 'Name' )` during `overview` with `Class 'WP_HTML_Tag_Processor' not found`.
+
+3.5.4 adds `hrpd_html_api_files()` to load `wp-includes/html-api/*` and `wp-includes/class-wp-block-processor.php` before `kses.php` whenever present, wraps `HRPD_App::handle_api()` in a `Throwable` guard that scrubs `ABSPATH`, logs `api_error`, and returns JSON 500 responses, and replaces the stuck `One moment...` state after a failed initial Fix load with a `Try again` recovery card and help link. Added `tests/fix-bootstrap.php` and `docs/upgrade-3.5.4.md`, and aligned version and WordPress 7.2 compatibility metadata at 3.5.4.

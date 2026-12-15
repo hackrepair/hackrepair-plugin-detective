@@ -3,9 +3,9 @@ Contributors: hackrepair, tvcnet
 Donate link: https://hackrepair.com/donations/buy-jim-a-coffee
 Tags: troubleshoot, plugin conflict, white screen, maintenance mode, debug
 Requires at least: 6.9.4
-Tested up to: 7.1.3
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.5.3
+Stable tag: 3.5.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Support link: https://github.com/hackrepair/hackrepair-plugin-detective/discussions
@@ -182,6 +182,11 @@ This plugin is not distributed on the WordPress.org repository, so it checks its
 5. Found it. The problem plugin stays off, with its background check and a case report, while you check your site.
 
 == Changelog ==
+
+= 3.5.4 =
+* Fix: WordPress 7.2 compatibility on the standalone Fix page. Loads the core HTML API and block processor before `kses.php` in `SHORTINIT` mode so `wp_kses()` no longer fails with a missing `WP_HTML_Tag_Processor` class.
+* Fix: If a Fix page request hits an unexpected PHP error, the API now logs it, returns clean JSON, and shows a Try again button on screen instead of leaving "One moment..." stuck below the error banner.
+* Tested up to WordPress 7.2 on PHP 7.4+.
 
 = 3.5.3 =
 * Notices from other plugins and WordPress are now tucked away on the Plugin Detective screen behind a Show link instead of being removed. Plugin Detective's own messages stay visible.

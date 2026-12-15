@@ -67,7 +67,12 @@ final class HRPD_App {
 		$action = isset( $request['action'] ) && is_string( $request['action'] ) ? sanitize_key( $request['action'] ) : '';
 
 		if ( in_array( $action, self::PUBLIC_ACTIONS, true ) ) {
-			self::respond( self::run_public( $action, $request ) );
+			try {
+				$result = self::run_public( $action, $request );
+			} catch ( Throwable $e ) {
+				self::respond( self::exception_error( $action, $e, false ), 500 );
+			}
+			self::respond( $result );
 		}
 
 		if ( ! in_array( $action, self::PRIVATE_ACTIONS, true ) ) {
@@ -83,7 +88,13 @@ final class HRPD_App {
 			self::respond( new WP_Error( 'hrpd_csrf', __( 'This page has gone stale. Reload it and try again.', 'hackrepair-plugin-detective' ) ), 403 );
 		}
 
-		self::respond( self::run_private( $action, $request ) );
+		try {
+			$result = self::run_private( $action, $request );
+		} catch ( Throwable $e ) {
+			self::respond( self::exception_error( $action, $e, true ), 500 );
+		}
+
+		self::respond( $result );
 	}
 
 	/**
@@ -484,6 +495,70 @@ final class HRPD_App {
 	 */
 	private static function raw( array $request, string $key ): string {
 		return isset( $request[ $key ] ) && is_string( $request[ $key ] ) ? $request[ $key ] : '';
+	}
+
+	/**
+	 * Strip the site's filesystem root from a path or error message.
+	 *
+	 * @param string $text Raw path or PHP error message.
+	 * @return string
+	 */
+	public static function scrub_paths( string $text ): string {
+		$roots = array( ABSPATH );
+		$real  = realpath( ABSPATH );
+		if ( false !== $real ) {
+			$roots[] = rtrim( $real, '/\\' ) . DIRECTORY_SEPARATOR;
+			$roots[] = rtrim( $real, '/\\' ) . '/';
+		}
+		$cleaned = str_replace( array_unique( $roots ), '', $text );
+		return sanitize_text_field( $cleaned );
+	}
+
+	/**
+	 * Log an unexpected PHP error from a Fix API action and build the WP_Error response.
+	 *
+	 * Pre-login actions return a generic message so nothing about the install is
+	 * exposed before authentication.
+	 *
+	 * @param string    $action        API action name.
+	 * @param Throwable $e             Caught error or exception.
+	 * @param bool      $authenticated True when the caller is a signed-in administrator.
+	 * @return WP_Error
+	 */
+	public static function exception_error( string $action, Throwable $e, bool $authenticated ): WP_Error {
+		$detail   = self::scrub_paths( $e->getMessage() );
+		$location = self::scrub_paths( $e->getFile() ) . ':' . $e->getLine();
+
+		try {
+			if ( class_exists( 'HRPD_Log', false ) ) {
+				HRPD_Log::add(
+					'api_error',
+					'Fix page request failed.',
+					array(
+						'action' => $action,
+						'where'  => $location,
+						'error'  => substr( $detail, 0, 180 ),
+					)
+				);
+			}
+		} catch ( Throwable $ignored ) {
+			unset( $ignored );
+		}
+
+		if ( ! $authenticated ) {
+			return new WP_Error( 'hrpd_server_error', __( 'Something went sideways. Reload the page and try again.', 'hackrepair-plugin-detective' ) );
+		}
+
+		return new WP_Error(
+			'hrpd_server_error',
+			sprintf(
+				/* translators: 1: Fix page action name, 2: PHP error message, 3: relative file and line number. */
+				__( 'The Fix page hit a PHP error during "%1$s": %2$s (%3$s).', 'hackrepair-plugin-detective' ),
+				$action,
+				'' !== $detail ? $detail : get_class( $e ),
+				$location
+			)
+		);
 	}
 
 	/**

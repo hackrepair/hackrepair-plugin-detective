@@ -96,6 +96,35 @@ function hrpd_core_files(): array {
 }
 
 /**
+ * Core HTML API and block-delimiter files needed by kses.php in WordPress 7.2+,
+ * in the load order used by wp-settings.php.
+ *
+ * Loaded when present so older emergency installs without one of these files
+ * still boot cleanly.
+ *
+ * @return string[] Paths relative to wp-includes/.
+ */
+function hrpd_html_api_files(): array {
+	return array(
+		'html-api/html5-named-character-references.php',
+		'html-api/class-wp-html-attribute-token.php',
+		'html-api/class-wp-html-span.php',
+		'html-api/class-wp-html-doctype-info.php',
+		'html-api/class-wp-html-text-replacement.php',
+		'html-api/class-wp-html-decoder.php',
+		'html-api/class-wp-html-tag-processor.php',
+		'html-api/class-wp-html-unsupported-exception.php',
+		'html-api/class-wp-html-active-formatting-elements.php',
+		'html-api/class-wp-html-open-elements.php',
+		'html-api/class-wp-html-token.php',
+		'html-api/class-wp-html-stack-event.php',
+		'html-api/class-wp-html-processor-state.php',
+		'html-api/class-wp-html-processor.php',
+		'class-wp-block-processor.php',
+	);
+}
+
+/**
  * Core files for WordPress's HTTP API, loaded only when the Fix page
  * needs to go online (the background check on a problem plugin).
  *
@@ -167,6 +196,15 @@ define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.Pr
 require $hrpd_wp_root . 'wp-load.php';
 
 foreach ( hrpd_core_files() as $hrpd_file ) {
+	if ( 'kses.php' === $hrpd_file ) {
+		foreach ( hrpd_html_api_files() as $hrpd_html_file ) {
+			$hrpd_html_path = ABSPATH . WPINC . '/' . $hrpd_html_file;
+			if ( is_file( $hrpd_html_path ) ) {
+				require_once $hrpd_html_path;
+			}
+		}
+		unset( $hrpd_html_file, $hrpd_html_path );
+	}
 	$hrpd_path = ABSPATH . WPINC . '/' . $hrpd_file;
 	if ( ! is_file( $hrpd_path ) ) {
 		hrpd_boot_fail( 'A WordPress core file is missing (' . $hrpd_file . '). WordPress may need to be reinstalled, or this version of Plugin Detective needs an update.' );
